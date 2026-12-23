@@ -36,6 +36,11 @@ async function hash(user,pass){const k=await crypto.subtle.importKey('raw',enc.e
 const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('dse:'+user),iterations:300000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 /* chart label fixes: applied to both the owner and the public page */
 const FIX=[
+/* Explore: a new scan choice replaces the running scan, and "All criteria" updates at once */
+["async function scan(){if(running)return;running=true;","let seq=0;async function scan(){const my=++seq,keep=$$('qexf').value;running=true;res=[];$$('qexf').value='';draw();$$('qexf').options[0].text='All criteria (scanning…)';$$('qexf').dataset.k='';"],
+["+k+' of 16…'))}","+k+' of 16…'))}if(my!==seq)return;"],
+["await new Promise(r=>setTimeout(r,0))}\nlet S;","await new Promise(r=>setTimeout(r,0));if(my!==seq)return;if(k&&k%60===0){res=out;draw()}}\nlet S;"],
+["stamp=new Date().toLocaleTimeString('en-GB');$$('qexgo').disabled=false;draw()}","stamp=new Date().toLocaleTimeString('en-GB');$$('qexgo').disabled=false;draw();if(keep&&[...$$('qexf').options].some(o=>o.value===keep)){$$('qexf').value=keep;draw()}}"],
 /* lets the Charts side panel read and fetch the stored fundamental data */
 ["const saveFD=()=>{","window.fundPeek=c=>FD[c];window.fundGet=async(c,again)=>{const o=await fdb().catch(()=>null);if(o)for(const k in o)if(!FD[k])FD[k]=o[k];if(!FD[c]||again){const j=await(await fetch(DEF+'?code='+encodeURIComponent(c))).json();if(j.error||!j.code)throw new Error(j.error||'no data');j.hist=(j.holdingAll||(j.holding||[]).map(x=>[x.date,x.v[2]]));delete j.holdingAll;FD[c]=j;saveFD()}return FD[c]};const saveFD=()=>{"],
 /* lets the Charts side panel use the Trending tab ranking */
