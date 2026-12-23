@@ -34,12 +34,87 @@ const forget=()=>{store('auth',null);try{sessionStorage.removeItem('auth')}catch
 async function api(b){const r=await fetch(AUTH_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)});return r.json()}
 async function hash(user,pass){const k=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
 const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('dse:'+user),iterations:300000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+/* chart label fixes: applied to both the owner and the public page */
+const FIX=[
+/* mini chart: bold date and O/H/L/C line, same size */
+["n.style.cssText='font-size:12px;margin:4px 0';","n.style.cssText='font-size:12px;margin:4px 0;font-weight:700';"],
+["d.className='n';d.textContent=WD","d.className='n';d.style.fontWeight='700';d.textContent=WD"],
+/* Charts tab: copied / saved chart images use the same brighter colours */
+["const cs=getComputedStyle(document.documentElement),cv=k=>","const cs=getComputedStyle(V),cv=k=>"],
+/* mini chart: wider popup, same candles */
+["let A;try{A=series(s)}","{const z=document.getElementById('pp');if(z)z.style.width=''}let A;try{A=series(s)}"],
+["const W=380,H=190,","const W=510,H=190,"],
+["pp.append(t,n,g,h);","pp.style.width='520px';pp.append(t,n,g,h);"],
+/* today's DSEX candle beside the intraday chart: previous close to latest value */
+["$('idr').querySelectorAll('button').forEach(b=>b.className=b.dataset.r===range?'p':'');",`$('idr').querySelectorAll('button').forEach(b=>b.className=b.dataset.r===range?'p':'');candle();`],
+["function tp(e){let t,v;",`function candle(){let o,h,l,v,b;
+if(live&&live.points&&live.points.length){const q=live.points.map(p=>+p[1]);o=q[0];h=Math.max(...q);l=Math.min(...q);v=q[q.length-1];b=(D.idx&&D.idx[0]!=null&&isFinite(D.idx[1])&&D.idx[0]-D.idx[1])||live.yc||o}
+else{const R=ixRows(2);if(R.length<2)return;b=R[0][4];o=R[1][1];h=R[1][2];l=R[1][3];v=R[1][4]}
+if(!(v>0&&o>0&&h>0&&l>0))return;
+let W=60;try{W=+localStorage.getItem('dsekw2')||60}catch(_){}
+let c=$('idk');
+if(!c){const card=$('idc'),wrap=document.createElement('div');wrap.style.cssText='display:flex;gap:4px;align-items:flex-start;flex:0 1 auto;min-width:0;margin:0 10px';wrap.id='idw';card.before(wrap);document.head.insertAdjacentHTML('beforeend','<style>@media(min-width:860px){.top{grid-template-columns:1fr minmax(300px,max-content) 1fr!important}.top>#idw{grid-column:2;grid-row:1/span 2;margin:0!important}}</style>');card.style.flex='0 1 auto';card.style.width='420px';card.style.maxWidth='min(420px,calc(100vw - 40px))';card.style.margin='0';wrap.append(card);
+wrap.insertAdjacentHTML('beforeend','<div class="c" style="flex:0 0 auto;padding:2px 4px;margin:0;min-width:0;text-align:center"><svg id="idk" role="img" style="display:block"></svg><button id="idkm" aria-label="Smaller candle" style="padding:0 7px;font-size:11px">−</button> <button id="idkp" aria-label="Bigger candle" style="padding:0 7px;font-size:11px">+</button></div>');
+const size=d=>{let n=60;try{n=+localStorage.getItem('dsekw2')||60}catch(_){}try{localStorage.setItem('dsekw2',Math.max(45,Math.min(150,n+d)))}catch(_){}candle()};$('idkm').onclick=()=>size(-15);$('idkp').onclick=()=>size(15);c=$('idk')}
+const H=Math.max(130,Math.round(W*1.4)),pad=(h-l)*.04||1,hi=h+pad,lo=l-pad,Y=y=>6+(hi-y)/(hi-lo)*(H-30),x=W/2,w=W*.5,col=v>=o?'#33cc33':'#e53935',d=v-b;
+let m='';
+m+='<line x1="'+x+'" x2="'+x+'" y1="'+Y(h)+'" y2="'+Y(l)+'" stroke="'+col+'" stroke-width="2"/><rect x="'+(x-w/2)+'" y="'+Y(Math.max(o,v))+'" width="'+w+'" height="'+Math.max(1.5,Math.abs(Y(o)-Y(v)))+'" fill="'+col+'" stroke="#111"/>';
+m+='<text x="'+x+'" y="'+(H-8)+'" font-size="11" font-weight="800" text-anchor="middle" fill="var(--'+(d>=0?'up':'dn')+')">'+d.toFixed(2)+'</text>';
+const tip='O '+o.toFixed(2)+'  H '+h.toFixed(2)+'  L '+l.toFixed(2)+'  C '+v.toFixed(2);
+c.setAttribute('viewBox','0 0 '+W+' '+H);c.setAttribute('width',W);c.setAttribute('height',H);c.setAttribute('aria-label',tip);c.innerHTML='<title>'+tip+'</title>'+m}
+function tp(e){let t,v;`],
+
+/* mini chart: axis values and last-price box share one left edge */
+[`x="'+(W-2)+'" y="'+(Y(v)+3)+'" text-anchor="end"`,`x="'+(x1+7)+'" y="'+(Y(v)+3)+'" opacity="'+(Math.abs(Y(v)-Y(L.r[3]))<12?0:1)+'"`],
+[`x="'+(W-4)+'" y="'+(Y(r[3])+4)+'" text-anchor="end"`,`x="'+(x1+7)+'" y="'+(Y(r[3])+4)+'"`],
+/* Charts tab: price boxes line up with the axis values */
+["const tx=xr+(arrow?9:0)+(w-(arrow?9:0))/2;","const tx=xr+4;arrow=0;"],
+[`fill="#fff" text-anchor="middle">'+esc2(t)`,`fill="#fff">'+esc2(t)`],
+['fill="var(--ax)">${f(v,2)}</text>','fill="var(--ax)" opacity="${Math.abs(Y(v)-Y(R[n-1][3]))<14?0:1}">${f(v,2)}</text>'],
+/* Charts tab header: always the last session, whatever the crosshair points at */
+["function info(i){const{d,r}=A[i],prev=i>0?A[i-1].r:null,pv=prev?prev[3]:pc0,","function info(i){const Z=series(sym),{d,r}=Z[Z.length-1],prev=Z.length>1?Z[Z.length-2].r:null,pv=prev?prev[3]:null,"],
+/* mini chart: small gap before the axis values, same number of candles */
+["bw=(x1-x0)/A.length,","bw=(x1-10-x0)/A.length,"],
+/* intraday: give up on a slow DSE request after 4 seconds */
+["{cache:'no-store',credentials:'omit'}","{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(4000)}"],
+/* intraday: show the saved copy at once, then ask DSE and the account server together */
+["let busy=false;async function load(){if(busy)return;busy=true;",`let busy=false,dOk=null;
+try{const c=JSON.parse(localStorage.getItem('dseid'));if(c&&c.points){live=c;msg='updating…'}}catch(_){}
+function show(d){live=d;msg='';try{localStorage.setItem('dseid',JSON.stringify(d))}catch(_){}draw()}
+async function load(){if(busy)return;busy=true;let got=false,err='';
+const viaDse=async()=>{const d=await direct();dOk=!!d;if(d){got=true;show(d)}return d};
+const viaSrv=async()=>{try{const r=await(await fetch(S.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'intraday',user:S.user,token:S.token})})).json();if(!r.points)err=r.error||'Update the account script and deploy a new version.';else if(!got){got=true;show(r)}}catch(_){}};
+if(dOk===null)await Promise.all([viaDse(),viaSrv()]);else if(!dOk||!await viaDse())await viaSrv();
+if(!got)msg=err||'Could not refresh. Trying again in a minute.';busy=false;draw()}
+async function unused(){if(busy)return;busy=true;`]
+];
+/* Portfolio tab: click a column heading to sort, like the Dashboard */
+const SORT=`<style>#pp:has(svg[aria-label$="recent candles"]),#cbox{--up:#0a9f50;--dn:#e10600}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #pp:has(svg[aria-label$="recent candles"]),:root:not([data-theme=light]) #cbox{--up:#17d174;--dn:#ff3b36}}:root[data-theme=dark] #pp:has(svg[aria-label$="recent candles"]),:root[data-theme=dark] #cbox{--up:#17d174;--dn:#ff3b36}#v1 th[data-s],#vm th[data-s]{cursor:pointer;user-select:none}#v1 th[aria-sort=ascending]::after,#vm th[aria-sort=ascending]::after{content:" ▲"}#v1 th[aria-sort=descending]::after,#vm th[aria-sort=descending]::after{content:" ▼"}</style><script>(function(){
+const state={},roots=['v1','vm'].map(i=>document.getElementById(i)).filter(Boolean);
+const key=t=>t.id||[...t.closest('#v1,#vm').querySelectorAll('table')].indexOf(t);
+const val=c=>{const s=c?c.textContent.trim():'';if(!s||s==='—'||s==='–')return null;if(/^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(s))return s;const n=Number(s.replace(/−/g,'-').replace(/[৳,%+ ]/g,'').replace(/[(].*[)]/,''));return isNaN(n)?s:n};
+function apply(t){const head=t.rows[0];if(!head)return;const st=state[key(t)],rows=[...t.rows].slice(1);
+[...head.cells].forEach(c=>{if(c.tagName!=='TH')return;c.dataset.s=1;c.tabIndex=0;c.title='Sort by this column';if(st&&st.h===c.textContent)c.setAttribute('aria-sort',st.d>0?'ascending':'descending');else c.removeAttribute('aria-sort')});
+if(!st||!rows.length)return;const i=[...head.cells].findIndex(c=>c.textContent===st.h);if(i<0)return;
+const total=r=>/^total/i.test(r.cells[0].textContent.trim());
+rows.sort((a,b)=>{if(total(a)!==total(b))return total(a)?1:-1;const x=val(a.cells[i]),y=val(b.cells[i]);if(x===null||y===null)return(x===null)-(y===null);return st.d*(typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))});
+rows.forEach(r=>r.parentNode.appendChild(r))}
+const opts={childList:true,subtree:true};
+const mo=new MutationObserver(()=>run());
+function run(){mo.disconnect();roots.forEach(r=>{r.querySelectorAll('table').forEach(apply);mo.observe(r,opts)})}
+function click(e){const c=e.target.closest('th[data-s]');if(!c||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();const t=c.closest('table'),k=key(t),st=state[k],h=c.textContent;
+const first=val(t.rows[1]&&t.rows[1].cells[c.cellIndex]);state[k]={h:h,d:st&&st.h===h?-st.d:typeof first==='number'?-1:1};run()}
+roots.forEach(r=>{r.addEventListener('click',click);r.addEventListener('keydown',click)});run()})()<\/script>`;
+/* Charts tab: stock list beside the chart */
+const SIDE="<script>(function(){\nconst g=i=>document.getElementById(i),box=g('cbox'),inp=g('cs');if(!box||!inp||g('csp'))return;\ndocument.head.insertAdjacentHTML('beforeend','<style>#cwrap{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}#cwrap>#cbox{flex:1 1 560px;min-width:0}#csp{flex:0 0 280px;padding:6px;font-size:12px}#cspt{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}#cspt button{padding:2px 0;font-size:11px}#cspl{height:520px;overflow:auto}#cspl div{display:grid;grid-template-columns:1fr 46px 56px 52px;gap:4px;padding:5px 4px;border-radius:6px;cursor:pointer;text-align:right;white-space:nowrap}#cspl div b{display:block;font-size:12px;margin:0}#cspl div b,#cspl div span:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis}#cspl div:hover,#cspl div.on{background:rgba(10,159,80,.14)}#cspl .h{cursor:default;color:var(--mut);position:sticky;top:0;background:var(--card)}#cspl .u{color:#0a9f50}#cspl .d{color:#e10600}#csp.shut{flex-basis:auto}#csp.shut>:not(#csph),#csp.shut #cspn{display:none}@media(max-width:900px){#csp{flex:1 1 100%}#cspl{height:300px}}#v8:fullscreen #cspl{height:calc(100vh - 210px)}<\/style>');\nconst wrap=document.createElement('div');wrap.id='cwrap';box.before(wrap);wrap.append(box);\nwrap.insertAdjacentHTML('beforeend','<div class=\"c\" id=\"csp\"><div id=\"csph\" style=\"display:flex;justify-content:space-between;align-items:center;gap:8px\"><strong id=\"cspn\">Stock list<\/strong><button id=\"cspx\" aria-label=\"Hide or show the stock list\" style=\"padding:0 8px\"><\/button><\/div><div id=\"cspt\"><\/div><div id=\"cspl\" tabindex=\"0\"><\/div><\/div>');\nconst TABS=[['g','Gainers'],['l','Losers'],['v','Volume'],['t','Turnover'],['w','Watchlist'],['m','Portfolio']];\nconst get=(k,d)=>{try{return localStorage.getItem(k)||d}catch(_){return d}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};\nlet tab=get('csptab','g'),shut=get('cspshut','')==='1',last='';\ng('cspt').innerHTML=TABS.map(t=>'<button data-t=\"'+t[0]+'\">'+t[1]+'<\/button>').join('');\nconst vol=v=>!(v>0)?'–':v>=1e5?(v/1e5).toFixed(2)+'L':v>=1e3?(v/1e3).toFixed(1)+'K':String(Math.round(v));\nfunction codes(){if(tab==='w'){try{return JSON.parse(get('dsewl','[]'))}catch(_){return[]}}const lots=(D.L||[]).map(l=>l[2]),mine=window.myCodes?window.myCodes():[];return[...new Set(lots.concat(mine).filter(Boolean))].sort()}\nfunction rows(){const A=(D.DB||[]).filter(r=>r[1]>0);\nif(tab==='g')return A.filter(r=>r[2]>0).sort((a,b)=>pct(b)-pct(a)).slice(0,50);\nif(tab==='l')return A.filter(r=>r[2]<0).sort((a,b)=>pct(a)-pct(b)).slice(0,50);\nif(tab==='v')return A.slice().sort((a,b)=>(b[6]||0)-(a[6]||0)).slice(0,50);\nif(tab==='t')return A.slice().sort((a,b)=>(b[5]||0)-(a[5]||0)).slice(0,50);\nconst M={};A.forEach(r=>M[r[0]]=r);return codes().map(c=>M[c]||[c])}\nfunction pct(r){const p=r[1]-r[2];return p>0?r[2]/p*100:0}\nfunction mark(){const s=inp.value.trim().toUpperCase();g('cspl').querySelectorAll('[data-c]').forEach(e=>e.classList.toggle('on',e.dataset.c===s))}\nfunction list(){g('csp').classList.toggle('shut',shut);g('cspx').textContent=shut?'☰ List':'✕';\ng('cspt').querySelectorAll('button').forEach(b=>b.className=b.dataset.t===tab?'p':'');\nconst to=tab==='t',h='<div class=\"h\"><span>Symbol<\/span><span>Last<\/span><span>Chg%<\/span><span>'+(to?'Val Cr':'Vol')+'<\/span><\/div>';\nconst R=rows(),html=h+(R.length?R.map(r=>{const has=r[1]>0,p=has?pct(r):0,k=p>0?'u':p<0?'d':'';return '<div data-c=\"'+r[0]+'\"><b>'+r[0]+'<\/b><span>'+(has?r[1].toFixed(2):'–')+'<\/span><span class=\"'+k+'\">'+(has?(p>0?'+':'')+p.toFixed(2)+'%':'–')+'<\/span><span>'+(!has?'–':to?(+r[5]||0).toFixed(1):vol(r[6]))+'<\/span><\/div>'}).join(''):'<p class=\"n\">No stocks here yet.<\/p>');\nif(html!==last){const L=g('cspl'),y=L.scrollTop;L.innerHTML=last=html;L.scrollTop=y}mark();size()}\nfunction size(){const L=g('cspl');if(!g('v8').offsetParent||document.fullscreenElement||innerWidth<=900){L.style.height='';return}\nconst h=box.getBoundingClientRect().bottom-L.getBoundingClientRect().top-36;L.style.height=Math.max(220,Math.round(h))+'px'}\nfunction fit(){const v=g('v8');if(v.style.display==='none')return;let w='',m='';\nif(!document.fullscreenElement){const P=v.parentElement,left=P.getBoundingClientRect().left+parseFloat(getComputedStyle(P).paddingLeft);w=(document.documentElement.clientWidth-16)+'px';m=Math.round(8-left)+'px'}\nif(v.style.width!==w||v.style.marginLeft!==m){v.style.width=w;v.style.marginLeft=m;window.chartRefresh&&window.chartRefresh();list()}}\nnew MutationObserver(fit).observe(g('v8'),{attributes:true,attributeFilter:['style']});\naddEventListener('resize',()=>{fit();size()});document.addEventListener('fullscreenchange',()=>{fit();size()});\ndocument.addEventListener('click',e=>{if(e.target.closest('#cstar,[data-w],#t8'))setTimeout(()=>{fit();list()},150)});\nfunction open(c){inp.value=c;inp.dispatchEvent(new Event('change'));mark()}\ng('cspt').onclick=e=>{const t=e.target.dataset.t;if(!t)return;tab=t;put('csptab',t);g('cspl').scrollTop=0;list()};\ng('cspl').onclick=e=>{const d=e.target.closest('[data-c]');if(d){open(d.dataset.c);g('cspl').focus({preventScroll:true})}};\ng('cspl').onkeydown=e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();e.stopPropagation();const a=[...g('cspl').querySelectorAll('[data-c]')];if(!a.length)return;const i=a.findIndex(x=>x.classList.contains('on')),n=a[Math.max(0,Math.min(a.length-1,i+(e.key==='ArrowDown'?1:-1)))];open(n.dataset.c);n.scrollIntoView({block:'nearest'})};\ng('cspx').onclick=()=>{shut=!shut;put('cspshut',shut?'1':'');list();dispatchEvent(new Event('resize'))};\nnew MutationObserver(list).observe(g('cv'),{childList:true});\nsetInterval(()=>{if(!document.hidden&&g('v8').offsetParent)list()},5000);list();fit();\n})();\n<\/script>";
 async function open_(r){
 const owner=!!r.key,U=r.user,KEYS=['dsewl','wlts','wlok','dsedraw','drUser','drDirty'],own=h=>KEYS.reduce((t,k)=>t.split("'"+k+"'").join("'"+k+'@'+U+"'"),h);let html;
 if(owner){const k=await crypto.subtle.importKey('raw',bytes(r.key),'AES-GCM',false,['decrypt']);
 html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(IV)},k,bytes(OWN)))}
 else{wipe();store('dsewl@'+U,JSON.stringify(r.wl));html=new TextDecoder().decode(bytes(PUB))}
 html=own(html);
+FIX.forEach(([o,n])=>{html=html.split(o).join(n)});
+html+=SORT+own(SIDE);
 window.SESSION={user:r.user,token:r.token,owner:owner,url:AUTH_URL,wl:r.wl,mypf:r.mypf,sales:r.sales,v:r.v};
 window.signOut=async()=>{try{await api({action:'signout',user:r.user,token:r.token})}catch(_){}wipe();KEYS.forEach(k=>store(k+'@'+U,null));forget();location.reload()};
 document.open();document.write(html);document.close()}
