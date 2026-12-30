@@ -227,6 +227,10 @@ try{if(document.fullscreenElement)document.exitFullscreen();if(was.t!==cur.t){co
 return h+'<style>#xsc_sg [data-w]{font-size:30px!important;padding:0 8px!important;vertical-align:middle}#pfwrap [data-s]{font-family:system-ui,sans-serif!important;font-weight:700!important;font-size:16px!important;line-height:1.3!important;padding:8px 14px!important;opacity:1!important;color:var(--tx)!important;background:hsla(var(--h),70%,55%,.18)!important;border:2px solid hsl(var(--h),60%,45%)!important}#pfwrap [data-s=h]{--h:215}#pfwrap [data-s=e]{--h:140}#pfwrap [data-s=l]{--h:30}#pfwrap [data-s].p{color:#fff!important;background:hsl(var(--h),70%,30%)!important}#cspt button[data-t=x]{--h:55}</style>'};
 html+=MORE(SORT+own(SIDE)+AMI+IXF+PFS+TPX+PT+ASK+XT);
 html=html.split('full BullBD chart').join('full chart');
+/* Portfolio: never add posted trades twice. The holdings list itself remembers what it was built from, even if the saved copy is lost or changed by another tab */
+[["m=get('xbase'),base=m&&m.out===cur?m.base:cur;","m=get('xbase'),base=D.L.xbase!==undefined?D.L.xbase:m&&m.out===cur?m.base:cur;"],
+["put('xbase',{base,out});if(out!==cur){","put('xbase',{base,out});{const t=out!==cur?nl:D.L;if(t.xbase===undefined)Object.defineProperty(t,'xbase',{value:base})}if(out!==cur){"]
+].forEach(([o,n])=>{html=html.split(o).join(n)});
 /* Analysis cards: live price, and the change since the chart was shared */
 html+=`<script>(function(){
 const n=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),part=(d,b)=>'<span class="'+(d>0?'up':d<0?'dn':'')+'">'+(d>0?'+':'')+n(d)+' ('+(d>0?'+':'')+(d/b*100).toFixed(2)+'%)</span>';
