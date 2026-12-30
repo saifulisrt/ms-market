@@ -182,7 +182,8 @@ const MORE=h=>{[
 ["%</tr>${rows.join('')}</table></div>`","%</tr></thead><tbody>${rows.join('')}</tbody></table></div>`"],
 ["'<p><b>Trading-hour comments</b></p>'+((p.notes||[]).slice().reverse().map(x=>'<div class=\"say\"><b>'+esc(x.t)+'</b> '+esc(x.s)+'</div>').join('')||'<p class=\"n\">Comments are added automatically from 10:00 to 14:30, Sunday to Thursday.</p>')+",""],
 ].forEach(([o,n])=>{h=h.split(o).join(n)});
-h+=`<style>#pfwrap .bar button[data-s]{font-size:14px!important;font-weight:800!important}
+h+=`<style>@media (min-width:900px){#riskw{float:right}}.w>.top{clear:both}@media (max-width:899px){#riskw{margin-left:0!important}}@media (max-width:820px),(hover:none) and (pointer:coarse){#chinfo,#chinfo.on{display:none!important}}
+#pfwrap .bar button[data-s]{font-size:14px!important;font-weight:800!important}
 #pfg,#pfg td,#pfg th{font-size:12px!important}
 #pfg>div:first-child{gap:5px!important}#pfg>div:first-child>.c{min-width:120px!important;padding:4px 8px!important;margin:0!important}#pfg>div:first-child>.c>div:last-child{font-size:16px!important}
 #pfg .pfs{max-height:calc(100vh - 200px);min-height:260px;overflow:auto;margin-top:4px}
@@ -209,7 +210,7 @@ const x='Watchlist ('+n+')';document.querySelectorAll('#t6,#cspt [data-t=w]').fo
 return h+'<style>#xsc_sg [data-w]{font-size:30px!important;padding:0 8px!important;vertical-align:middle}#pfwrap [data-s]{font-family:system-ui,sans-serif!important;font-weight:700!important;font-size:16px!important;line-height:1.3!important;padding:8px 14px!important;opacity:1!important;color:var(--tx)!important;background:hsla(var(--h),70%,55%,.18)!important;border:2px solid hsl(var(--h),60%,45%)!important}#pfwrap [data-s=h]{--h:215}#pfwrap [data-s=e]{--h:140}#pfwrap [data-s=l]{--h:30}#pfwrap [data-s].p{color:#fff!important;background:hsl(var(--h),70%,30%)!important}#cspt button[data-t=x]{--h:55}</style>'};
 html+=MORE(SORT+own(SIDE)+AMI+IXF+PFS+TPX+PT+ASK+XT);
 html=html.split('full BullBD chart').join('full chart');
-html=html.split("document.querySelector('.w').prepend(el);").join("document.querySelector('.w').prepend(el);\nconst rw=document.createElement('div');rw.id='riskw';rw.lang='bn';rw.textContent='⚠️ শেয়ার বাজার ঝুঁকিপূর্ণ—জেনে ও বুঝে বিনিয়োগ করুন';rw.style.cssText='display:inline-block;float:right;margin:0 0 8px 10px;padding:0 8px;border:1px solid #f0a0a0;border-radius:6px;background:rgba(220,38,38,.08);color:var(--dn,#d23b3b);font-size:11px;font-weight:600;vertical-align:middle';el.style.display='inline-block';el.style.verticalAlign='middle';el.after(rw);");
+html=html.split("document.querySelector('.w').prepend(el);").join("document.querySelector('.w').prepend(el);\nconst rw=document.createElement('div');rw.id='riskw';rw.lang='bn';rw.textContent='⚠️ শেয়ার বাজার ঝুঁকিপূর্ণ—জেনে ও বুঝে বিনিয়োগ করুন';rw.style.cssText='display:inline-block;margin:0 0 8px 10px;padding:0 8px;border:1px solid #f0a0a0;border-radius:6px;background:rgba(220,38,38,.08);color:var(--dn,#d23b3b);font-size:11px;font-weight:600;vertical-align:middle';el.style.display='inline-block';el.style.verticalAlign='middle';el.after(rw);");
 window.SESSION={user:r.user,token:r.token,owner:owner,url:AUTH_URL,wl:r.wl,mypf:r.mypf,sales:r.sales,v:r.v};
 window.signOut=async()=>{try{await api({action:'signout',user:r.user,token:r.token})}catch(_){}wipe();KEYS.forEach(k=>store(k+'@'+U,null));forget();location.reload()};
 document.open();document.write(html);document.close()}
