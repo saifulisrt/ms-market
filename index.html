@@ -231,6 +231,11 @@ html=html.split('full BullBD chart').join('full chart');
 [["m=get('xbase'),base=m&&m.out===cur?m.base:cur;","m=get('xbase'),base=D.L.xbase!==undefined?D.L.xbase:m&&m.out===cur?m.base:cur;"],
 ["put('xbase',{base,out});if(out!==cur){","put('xbase',{base,out});{const t=out!==cur?nl:D.L;if(t.xbase===undefined)Object.defineProperty(t,'xbase',{value:base})}if(out!==cur){"]
 ].forEach(([o,n])=>{html=html.split(o).join(n)});
+/* a stored lot identical to a posted buy (account, date, stock, quantity and net rate) is that same purchase: count it once */
+[["const[L,R]=JSON.parse(base);","let[L,R]=JSON.parse(base);{const b=tx().filter(t=>t.side==='buy');L=L.filter(l=>!b.some(t=>l[0]===t.a&&l[1]===t.d&&l[2]===t.s&&l[3]===t.q&&Math.abs(l[4]-t.rate)<1e-6))}const clean=JSON.stringify([L,R]);"],
+["put('xbase',{base,out});","put('xbase',{base:clean,out});"],
+["Object.defineProperty(t,'xbase',{value:base})","Object.defineProperty(t,'xbase',{value:clean})"]
+].forEach(([o,n])=>{html=html.split(o).join(n)});
 /* Analysis cards: live price, and the change since the chart was shared */
 html+=`<script>(function(){
 const n=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),part=(d,b)=>'<span class="'+(d>0?'up':d<0?'dn':'')+'">'+(d>0?'+':'')+n(d)+' ('+(d>0?'+':'')+(d/b*100).toFixed(2)+'%)</span>';
