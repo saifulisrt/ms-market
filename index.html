@@ -422,6 +422,11 @@ const CSS='#mdbtn{display:inline-flex;align-items:center;justify-content:center;
 +'#mdbub .bd{padding:8px 10px;max-height:min(60vh,460px);overflow:auto}#mdbub .cols{display:flex;gap:8px;align-items:flex-start}'
 +'#mdbub table{flex:1 1 0;min-width:0;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#mdbub th,#mdbub td{padding:3px 4px;text-align:right;white-space:nowrap;min-width:0;border:0}'
 +'#mdbub .ft{padding:6px 10px;border-top:1px solid var(--bd,#8884);font-size:11px;display:flex;justify-content:space-between;gap:8px}'
++'#mdbub{border-width:3px;border-color:#1d4ed8;font-size:15px}#mdbub .tail{border-color:#1d4ed8;background:#1d4ed8}'
++'#mdbub .hd{background:#1d4ed8;color:#fff;border-radius:10px 10px 0 0;gap:10px}#mdbub .hd b{font-size:18px;color:#fff}'
++'html body #mdbub .hd button[data-a]{width:44px!important;min-width:44px!important;height:38px!important;min-height:38px!important;padding:0!important;font-size:24px!important;font-weight:800!important;line-height:1!important;color:#fff!important;border:2px solid #fff!important;border-radius:9px!important}'
++'html body #mdbub .hd button[data-a="r"]{background:#0b8a4a!important}html body #mdbub .hd button[data-a="x"]{background:#d60000!important}'
++'#mdbub td{font-weight:600}#mdbub .ft{font-size:12.5px}'
 +'@media(max-width:639px){#mdbub{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto}#mdbub .tail{display:none}#mdbub .hd{cursor:default}}';
 function start(){const cs=g('cs'),v8=g('v8'),row=g('chg0')||(g('ccopy')&&g('ccopy').parentNode);if(!cs||!v8||!row)return false;if(g('mdbtn'))return true;
 document.head.insertAdjacentHTML('beforeend','<style>'+CSS+'</style>');
@@ -692,6 +697,17 @@ if(!btn){document.head.insertAdjacentHTML('beforeend','<style>html body button#t
 btn=document.createElement('button');btn.type='button';btn.id='tgnbtn';btn.title='Telegram comment';btn.setAttribute('aria-label','Telegram comment');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H10l-6 4v-4a2 2 0 01-2-2V5a2 2 0 012-2z"/><path stroke="#229ed9" stroke-width="2" d="M7 9h10M7 13h6"/></svg>';
 btn.onclick=e=>{e.stopPropagation();if(!box)build();box.style.display==='block'?box.style.display='none':box.open()}}
 const after=g('chhold');if(after&&after.nextElementSibling!==btn)after.after(btn)},500);
+}+')()<\/script>';
+/* the swing bars under the chart go into every picture of the chart (Copy chart, shared analysis, plans) */
+html=html.split('c.height=(H+40)*k;').join('c.height=(H+40+swingH())*k;').split('g.fillRect(0,0,W,H+40)').join('g.fillRect(0,0,W,H+40+swingH())').split('g.drawImage(im,0,40,W,H);').join('g.drawImage(im,0,40,W,H);swingPaint(g,H+40,cv);');
+html+='<script>('+function(){
+const bars=()=>[...document.querySelectorAll('#chswing>span')];
+window.swingH=()=>bars().length?26:0;
+window.swingPaint=(g,y,cv)=>{g.save();g.textAlign='center';g.textBaseline='middle';
+for(const s of bars()){const x=parseFloat(s.style.left),w=parseFloat(s.style.width),down=s.style.color.includes('--dn'),c=cv(down?'dn':'up');
+g.fillStyle=down?'rgba(210,59,59,.12)':'rgba(10,138,74,.12)';g.fillRect(x,y+3,w,19);g.fillStyle=c;g.fillRect(x,y+3,w,2);
+g.font='bold '+(w<52?9:11)+'px Arial,sans-serif';if(s.textContent)g.fillText(s.textContent,x+w/2,y+14,w)}
+g.restore()};
 }+')()<\/script>';
 window.SESSION={user:r.user,token:r.token,owner:owner,url:AUTH_URL,wl:r.wl,mypf:r.mypf,sales:r.sales,v:r.v};
 window.signOut=async()=>{try{await api({action:'signout',user:r.user,token:r.token})}catch(_){}wipe();KEYS.forEach(k=>store(k+'@'+U,null));forget();location.reload()};
