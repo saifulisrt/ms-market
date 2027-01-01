@@ -615,6 +615,84 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()})}
 if(md.nextElementSibling!==btn)md.after(btn)}
 setInterval(()=>{button();strip()},400);
 }+')()<\/script>';
+/* Charts tab: shareholding % and number of shares for the stock on the chart, from the fundamental data */
+html+='<script>('+function(){
+const g=i=>document.getElementById(i),NM=['Sponsor/Director','Govt','Institute','Foreign','Public'];
+const esc=x=>String(x).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),num=v=>v==null||isNaN(v)?'–':(+v).toFixed(2);
+const chg=v=>'<span style="color:'+(v>0.004?'var(--up)':v<-0.004?'var(--dn)':'inherit')+'">'+(v>0.004?'+':'')+num(v)+'</span>';
+let btn,pop,pinned=false,timer=0,seq=0,code='';
+const shown=()=>pop.style.display==='block';
+function place(){const r=btn.getBoundingClientRect(),w=pop.offsetWidth;pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';pop.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-pop.offsetHeight-8))+'px'}
+/* holders down the side, dates across */
+function table(c,d){const H=((d&&d.holding)||[]).filter(x=>x&&x.v&&!/year ended/i.test(x.date)).slice(-3);
+if(!H.length)return'<b>'+esc(c)+'</b><p>No shareholding data for this stock.</p>';
+const last=H[H.length-1],prev=H[H.length-2],sh=d.shares?d.shares/1e7:null,td='<td style="padding:4px 5px;text-align:right;white-space:nowrap;border:0;border-top:1px solid var(--bd)">',th='<th style="padding:4px 5px;text-align:right;font-size:11px;border:0">';
+const head=[...H.map(x=>esc(String(x.date).replace(/,? *\d{4}.*$/,''))+' %'),...(prev?['Change']:[]),...(sh?['Shares (Cr)']:[])];
+return'<b>'+esc(c)+' · Shareholding</b><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:4px"><tr>'+th.replace('right','left')+'Holder</th>'+head.map(x=>th+x+'</th>').join('')+'</tr>'
++NM.map((n,i)=>'<tr>'+td.replace('right','left')+n.split('/')[0]+'</td>'+H.map(x=>td+num(x.v[i])+'</td>').join('')+(prev?td+chg(last.v[i]-prev.v[i])+'</td>':'')+(sh?td+num(sh*last.v[i]/100)+'</td>':'')+'</tr>').join('')+'</table></div>'
++'<div style="font-size:11px;margin-top:5px">'+(sh?'Total shares: <b>'+num(sh)+' Cr</b> · ':'')+'As of '+esc(last.date)+'</div>'}
+const say=t=>{pop.innerHTML=t;place()};
+async function load(){const cs=g('cs'),c=cs?cs.value.trim().toUpperCase():'',n=++seq;code=c;pop.style.display='block';
+if(!c||c==='DSEX'||c.startsWith('SEC.'))return say('Indices and sectors have no shareholding. Select a stock.');
+const old=window.fundPeek&&window.fundPeek(c);if(old)return say(table(c,old));
+if(!window.fundGet)return say('Fundamental data is not available here.');
+say('Loading '+esc(c)+'…');
+try{const got=await window.fundGet(c),d=(window.fundPeek&&window.fundPeek(c))||got;if(n===seq&&shown())say(table(c,d))}catch(_){if(n===seq&&shown())say('Could not load the fundamental data. Tap the icon again to retry.')}}
+const hide=()=>{clearTimeout(timer);pinned=false;seq++;pop.style.display='none'},later=()=>{if(!pinned)timer=setTimeout(hide,250)};
+setInterval(()=>{const pc=g('chpct'),v8=g('v8');if(!pc||!v8)return;
+if(!btn){const N=':not(#z1):not(#z2):not(#z3):not(#z4)';document.head.insertAdjacentHTML('beforeend','<style>html body button#chhold'+N+'{display:inline-flex!important;align-items:center;justify-content:center;width:38px!important;min-width:38px!important;height:30px!important;min-height:30px!important;padding:0!important;margin:0!important;border-radius:7px!important;border:2px solid #0f6e6e!important;background:#0d9488!important;flex:0 0 auto!important;cursor:pointer}#chhold svg{width:21px;height:21px;display:block}#chholdpop table{table-layout:fixed;width:100%!important;min-width:0!important}#chholdpop th,#chholdpop td{min-width:0!important;padding:4px 3px!important;white-space:normal!important;overflow-wrap:anywhere}#chholdpop tr>:first-child{width:25%}</style>');
+btn=document.createElement('button');btn.type='button';btn.id='chhold';btn.setAttribute('aria-label','Shareholding');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="#fff"><path d="M11 3a9 9 0 109 10h-9z"/><path d="M13 2v9h9a9 9 0 00-9-9z"/></svg>';
+pop=document.createElement('div');pop.style.cssText='display:none;position:fixed;z-index:99991;width:390px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px;background:var(--card,Canvas);color:CanvasText;border:2px solid #0d9488;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:12.5px';pop.id='chholdpop';v8.append(pop);
+btn.onpointerenter=e=>{if(e.pointerType==='mouse'){clearTimeout(timer);load()}};btn.onpointerleave=e=>{if(e.pointerType==='mouse')later()};
+pop.onpointerenter=()=>clearTimeout(timer);pop.onpointerleave=e=>{if(e.pointerType==='mouse')later()};
+btn.onclick=e=>{e.stopPropagation();if(pinned&&shown())hide();else{load();pinned=true}};
+document.addEventListener('pointerdown',e=>{if(shown()&&!pop.contains(e.target)&&!btn.contains(e.target))hide()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()})}
+if(pc.nextElementSibling!==btn)pc.after(btn);
+if(shown()&&g('cs').value.trim().toUpperCase()!==code)load()},400);
+}+')()<\/script>';
+/* Drawing tools: Elliott wave and Head & Shoulders (stored as zigzags, so move, erase and save work as before) */
+html=html.replace("['zig','Zigzag'],",()=>"['zig','Zigzag'],['ew','Elliott wave'],['hs','Head & Shoulders'],")
+.replace("if(q.t==='pen')m=",()=>"if(q.k==='ew'||q.k==='hs')m=window.chartPattern(q,X,Y,ln,tx,c);\nif(q.t==='pen')m=")
+.replace(/if\(tool==='zig'\)\{if\(!draft\|\|draft\.t!=='zig'\)draft=\{t:'zig',c:\$\('cc'\)\.value,a:\[p,p\]\};\s*else\{draft\.a\[draft\.a\.length-1\]=p;draft\.a\.push\(p\)\}\$\('ci'\)\.textContent='[^']*';render\(\);return\}/,()=>"if(tool==='zig'||tool==='ew'||tool==='hs'){if(!draft||draft.t!=='zig'){draft={t:'zig',c:$('cc').value,a:[p,p]};if(tool!=='zig')draft.k=tool}else{draft.a[draft.a.length-1]=p;draft.a.push(p)}const N={ew:9,hs:7}[tool];$('ci').textContent=N?window.chartPatternHint(tool,draft.a.length-1):'Click each point; double-click to finish the zigzag.';if(N&&draft.a.length-1>=N)finZ();render();return}");
+html+='<script>('+function(){
+const L={ew:['0','1','2','3','4','5','A','B','C'],hs:['Start','LS','Neck','Head','Neck','RS','End']};
+const ic=d=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>')+'")';
+const one=(t,d)=>'html body #ct button[data-t='+t+']:not(#z1):not(#z2):not(#z3){font-size:0!important}#ct button[data-t='+t+']::before{content:none!important}#ct button[data-t='+t+']::after{content:""!important;display:inline-block!important;width:24px;height:24px;vertical-align:middle;background:currentColor;-webkit-mask:'+ic(d)+' center/contain no-repeat;mask:'+ic(d)+' center/contain no-repeat}';
+document.head.insertAdjacentHTML('beforeend','<style>'+one('ew','<path d="M2 21l4-7 3 3 5-12 3 7 5-9"/>')+one('hs','<path d="M2 19l4-7 3 4 3-12 3 12 3-4 4 7"/><path d="M2 17h20" stroke-dasharray="2 3"/>')+'</style>');
+setInterval(()=>document.querySelectorAll('#ct [data-t=ew],#ct [data-t=hs]').forEach(b=>{const n=b.dataset.t==='ew'?'Elliott wave':'Head & Shoulders';if(b.title!==n){b.title=n;b.setAttribute('aria-label',n)}}),800);
+window.chartPatternHint=(k,n)=>n>=L[k].length?(k==='ew'?'Elliott wave drawn.':'Head & Shoulders drawn.'):'Click point: '+L[k][n]+' ('+(n+1)+' of '+L[k].length+'). Double-click to finish early.';
+window.chartPattern=(q,X,Y,ln,tx,c)=>{const P=q.a.map(p=>({x:X(p),y:Y(p.p)}));let m='<polyline points="'+P.map(p=>p.x+','+p.y).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2"/>';
+if(q.k==='hs'&&P.length>4){const a=P[2],b=P[4],k=b.x===a.x?0:(b.y-a.y)/(b.x-a.x),at=x=>a.y+k*(x-a.x),x0=P[0].x,x1=P[P.length-1].x;m+=ln(x0,at(x0),x1,at(x1)).replace('stroke-width="2"','stroke-width="1.5" stroke-dasharray="6 4"')+tx(x1+4,at(x1)+4,'Neckline',11,700)}
+P.forEach((p,i)=>{const t=L[q.k][i];if(!t||(q.k==='hs'&&i!==1&&i!==3&&i!==5))return;const n=P[i-1]||P[i+1],above=!n||p.y<=n.y;m+=tx(p.x-(t.length*3.5),p.y+(above?-8:17),q.k==='ew'?'('+t+')':t,13,800)});return m};
+}+')()<\/script>';
+/* Telegram: owner's own comment, with an attached or pasted picture */
+html+='<script>('+function(){
+const g=i=>document.getElementById(i);let btn,box,photo='';
+function build(){const S=window.SESSION;
+box=document.createElement('div');box.id='tgnbox';box.setAttribute('role','dialog');box.setAttribute('aria-label','Telegram comment');
+box.style.cssText='display:none;position:fixed;z-index:99995;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;max-width:calc(100vw - 16px);max-height:92vh;overflow:auto;box-sizing:border-box;padding:12px;background:var(--card,Canvas);color:CanvasText;border:2px solid #229ed9;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35)';
+box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Telegram comment</b><button type="button" data-x aria-label="Close">✕</button></div><textarea data-t rows="6" maxlength="3700" placeholder="Write your comment. You can also paste a picture here." aria-label="Comment" style="width:100%;box-sizing:border-box;font:inherit"></textarea><div data-pre style="display:none;margin-top:6px"><img alt="Attached picture" style="max-width:100%;max-height:220px;display:block;border-radius:8px"><button type="button" data-rm>Remove picture</button></div><p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0"><button type="button" data-at>📎 Attach picture</button><button type="button" class="p" data-send>Send</button><span class="n" role="status" data-st></span></p><input type="file" accept="image/*" data-file hidden>';
+(g('v8')||document.body).append(box);
+const q=k=>box.querySelector('[data-'+k+']'),say=t=>{q('st').textContent=t},setPhoto=v=>{photo=v;q('pre').style.display=v?'':'none';if(v)q('pre').firstChild.src=v;else q('pre').firstChild.removeAttribute('src')};
+/* any picture becomes a JPEG small enough for the account script */
+const add=file=>{if(!file||!/^image\//.test(file.type)){say('Choose a picture file.');return}const url=URL.createObjectURL(file),im=new Image();
+im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1600/Math.max(w,h)),out='';for(let n=0;n<4;n++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',.88);if(out.length<3900000)break;k*=.75}URL.revokeObjectURL(url);setPhoto(out);say('Picture attached.')};
+im.onerror=()=>{URL.revokeObjectURL(url);say('That picture could not be read.')};im.src=url};
+q('at').onclick=()=>q('file').click();q('file').onchange=e=>{add(e.target.files[0]);e.target.value=''};q('rm').onclick=()=>{setPhoto('');say('')};q('x').onclick=()=>{box.style.display='none'};
+box.addEventListener('paste',e=>{const it=[...((e.clipboardData||{}).items||[])].find(i=>/^image\//.test(i.type));if(it){e.preventDefault();add(it.getAsFile())}});
+box.addEventListener('dragover',e=>e.preventDefault());box.addEventListener('drop',e=>{e.preventDefault();add(e.dataTransfer.files[0])});
+box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')box.style.display='none'});
+q('send').onclick=async()=>{const text=q('t').value.trim(),b=q('send');if(!text&&!photo){say('Write a comment or attach a picture.');return}b.disabled=true;say('Sending…');
+try{const r=await(await fetch(S.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'tg',text:text,photo:photo||undefined,own:1,user:S.user,token:S.token})})).json();
+if(r.ok){q('t').value='';setPhoto('');say('Sent ✓')}else say(r.error||'Not sent. Try again.')}catch(_){say('No reply. Check the group before sending again.')}b.disabled=false};
+box.open=()=>{box.style.display='block';say('');q('t').focus()}}
+setInterval(()=>{const S=window.SESSION,v8=g('v8');if(!S||!S.owner||!v8)return;
+if(!btn){document.head.insertAdjacentHTML('beforeend','<style>html body button#tgnbtn:not(#z1):not(#z2):not(#z3){display:inline-flex!important;align-items:center;justify-content:center;width:38px!important;min-width:38px!important;height:30px!important;min-height:30px!important;padding:0!important;margin:0!important;border-radius:7px!important;border:2px solid #16709c!important;background:#229ed9!important;flex:0 0 auto!important;cursor:pointer}#tgnbtn svg{width:21px;height:21px}</style>');
+btn=document.createElement('button');btn.type='button';btn.id='tgnbtn';btn.title='Telegram comment';btn.setAttribute('aria-label','Telegram comment');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H10l-6 4v-4a2 2 0 01-2-2V5a2 2 0 012-2z"/><path stroke="#229ed9" stroke-width="2" d="M7 9h10M7 13h6"/></svg>';
+btn.onclick=e=>{e.stopPropagation();if(!box)build();box.style.display==='block'?box.style.display='none':box.open()}}
+const after=g('chhold');if(after&&after.nextElementSibling!==btn)after.after(btn)},500);
+}+')()<\/script>';
 window.SESSION={user:r.user,token:r.token,owner:owner,url:AUTH_URL,wl:r.wl,mypf:r.mypf,sales:r.sales,v:r.v};
 window.signOut=async()=>{try{await api({action:'signout',user:r.user,token:r.token})}catch(_){}wipe();KEYS.forEach(k=>store(k+'@'+U,null));forget();location.reload()};
 document.open();document.write(html);document.close()}
