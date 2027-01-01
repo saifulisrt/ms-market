@@ -504,7 +504,7 @@ try{await navigator.clipboard.write([new ClipboardItem({'image/png':made})]);msg
 b.textContent=msg;setTimeout(()=>{b.disabled=false;b.textContent='📋 Copy image'},2500)}}
 const mag='<circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21M7 10h6';
 const ICONS=[[/prev/i,'<path d="M15 4l-8 8 8 8"/>'],[/^next/i,'<path d="M9 4l8 8-8 8"/>'],[/^zoom\s*\+/i,mag+'M10 7v6"/>'],[/^zoom/i,mag+'"/>'],[/^full ?screen/i,'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'],[/^exit full/i,'<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'],[/^reset/i,'<path d="M4 12a8 8 0 108-8 9 9 0 00-6 2.5L4 9M4 4v5h5"/>'],[/^ma ?250/i,'<path d="M3 18c4 0 4-10 9-10s4 5 9-4"/><path d="M4 11h.1M10 17h.1M17 14h.1"/>'],[/^ichimoku/i,'<path d="M7 18a4 4 0 010-8 6 6 0 0111.5 1.5A3.3 3.3 0 0118 18z"/>'],[/^rsi/i,'<path d="M3 5h18M3 19h18" stroke-dasharray="2 3"/><path d="M3 13l4-5 5 8 4-7 5 4"/>'],[/^(show|hide) tools/i,'<path d="M15 4a5 5 0 00-5 6.5L4 16.5a2.1 2.1 0 003 3l6-6a5 5 0 006.5-6.5l-3 3-3.5-3.5 3-3z"/>'],[/^copy chart/i,'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 4H6a2 2 0 00-2 2v11"/>']];
-function symbols(){const v=g('v8');if(!v)return;v.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim(),hit=ICONS.find(x=>x[0].test(t));if(!hit||(innerWidth<900&&/prev|^next/i.test(t))){b.classList.remove('ico');return}
+function symbols(){const v=g('v8');if(!v)return;v.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim(),hit=ICONS.find(x=>x[0].test(t));if(!hit||b.dataset.a||(innerWidth<900&&/prev|^next/i.test(t))){b.classList.remove('ico');return}
 b.style.setProperty('--ic','url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'+hit[1]+'</svg>')+'")');b.classList.add('ico');const name=t.replace(/[^A-Za-z0-9 +\u2212-]/g,'').trim();if(b.title!==name){b.title=name;b.setAttribute('aria-label',name)}})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#v8 button');if(!b)return;setTimeout(()=>{symbols();},0)});
 setInterval(()=>{symbols();const out=g('shout');if(out&&out.offsetParent){out.querySelectorAll('svg').forEach(months);copyButton(out);lib().catch(()=>{})}
@@ -524,6 +524,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'+step(1,'5px 10px',13,6)+s
 let seen='';
 function fit(){const bar=document.querySelector('.tabs');if(!bar||!bar.offsetParent)return;const tabs=[...bar.children].filter(b=>b.tagName==='BUTTON'&&b.offsetParent);const key=bar.clientWidth+'|'+tabs.map(b=>b.textContent).join();if(key===seen)return;seen=key;
 const rows=()=>new Set(tabs.map(b=>b.offsetTop)).size,set=c=>{bar.classList.remove('fit1','fit2','fit3','slide');if(c)bar.classList.add(c)};
+if(innerWidth<900){set('');return}
 for(const c of ['','fit1','fit2','fit3']){set(c);if(rows()<=2)return}
 set('slide')}
 setInterval(fit,700);addEventListener('resize',fit);
@@ -569,6 +570,50 @@ if(me){['v1','v2','v3','v4','v5','v6','v7','v8','vf','vm','vami','vqex','vtp'].f
 view.style.display=me?'':'none';tab.className=me?'p':'';if(me){draw();sync()}});
 return true}
 let tries=0;const wait=setInterval(()=>{if((tries>4&&start())||++tries>60)clearInterval(wait)},500);
+}+')()<\/script>';
+/* Charts tab: swing % strip under the chart, and a % button that shows price change over time */
+html=html.replace(/G\.w=\(W-G\.l-G\.r\)\/Math\.max\(n[^;]*;/,m=>m+'window.chartView={A:A,G:G};');
+html+='<script>('+function(){
+const g=i=>document.getElementById(i),PER=[['1 week',7],['15 days',15],['30 days',30],['3 months',91],['6 months',182],['1 year',365]];
+const back=(d,n)=>new Date(Date.UTC(+d.slice(0,4),d.slice(4,6)-1,+d.slice(6))-n*864e5).toISOString().slice(0,10).replace(/-/g,'');
+const pct=v=>v==null?'–':(v>0?'+':'')+v.toFixed(2)+'%',col=v=>v==null?'inherit':v<0?'var(--dn)':'var(--up)';
+/* turning points: a swing ends when price reverses by at least t from its extreme */
+function turns(R,t){const P=[{i:0,p:R[0][3]}];let dir=0,hi={i:0,p:R[0][1]},lo={i:0,p:R[0][2]};
+for(let i=1;i<R.length;i++){const h=R[i][1]||R[i][3],l=R[i][2]||R[i][3];
+if(dir>=0&&h>hi.p)hi={i:i,p:h};if(dir<=0&&l<lo.p)lo={i:i,p:l};
+if(dir<=0&&lo.i<i&&(h-lo.p)/lo.p>=t){if(lo.i>0)P.push(lo);dir=1;hi={i:i,p:h}}
+else if(dir>=0&&hi.i<i&&(hi.p-l)/hi.p>=t){if(hi.i>0)P.push(hi);dir=-1;lo={i:i,p:l}}}
+const e=dir>0?hi:dir<0?lo:null,n=R.length-1;if(e&&e.i<n&&e.i>P[P.length-1].i)P.push(e);P.push({i:n,p:R[n][3]});return P}
+let drawn='';
+function strip(){const V=g('cv'),c=window.chartView;if(!V||!V.clientWidth)return;let el=g('chswing');if(!el){el=document.createElement('div');el.id='chswing';el.style.cssText='position:relative;height:24px;overflow:hidden';V.after(el);drawn=''}
+if(!c||!c.G||!c.A||c.A.length<2){el.textContent='';drawn='';return}
+const R=c.A.map(a=>a.r),key=[V.clientWidth,c.G.w,c.A[0].d,c.A[c.A.length-1].d,R[R.length-1][3],R[0][3]].join();if(key===drawn)return;drawn=key;
+let t=.03,P=turns(R,t);const most=V.clientWidth<500?4:5;while(P.length-1>most){t*=1.2;P=turns(R,t)}
+el.style.marginLeft=V.offsetLeft+'px';el.style.width=V.clientWidth+'px';el.textContent='';
+for(let k=1;k<P.length;k++){const a=P[k-1],b=P[k],v=(b.p-a.p)/a.p*100,x=c.G.l+(a.i+.5)*c.G.w,w=(b.i-a.i)*c.G.w,s=document.createElement('span'),text=(v<0?'▼ ':'▲ +')+v.toFixed(1)+'%';
+s.style.cssText='position:absolute;top:2px;height:19px;line-height:19px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-align:center;font-weight:700;border-radius:4px;border-top:2px solid '+col(v)+';color:'+col(v)+';left:'+(x+1)+'px;width:'+Math.max(2,w-2)+'px;background:'+(v<0?'rgba(210,59,59,.12)':'rgba(10,138,74,.12)')+';font-size:'+(w<52?9:11)+'px';
+s.textContent=w<34?'':text;s.title=text+' ('+a.p.toFixed(2)+' to '+b.p.toFixed(2)+')';el.append(s)}}
+function html(){const cs=g('cs'),code=cs?cs.value.trim().toUpperCase():'';let A=[];try{A=window.series(code).filter(x=>x.r&&x.r[3]>0)}catch(_){}
+if(!A.length)return'No price history for this stock yet.';
+const end=A[A.length-1],q=window.pxOf&&window.pxOf(code),price=q&&q[0]>0?q[0]:end.r[3];
+const rows=PER.map(([t,n])=>{const cut=back(end.d,n);let v=null;for(let i=A.length-1;i>=0;i--)if(A[i].d<=cut){v=(price-A[i].r[3])/A[i].r[3]*100;break}return'<div style="display:flex;justify-content:space-between;gap:16px;padding:2px 0"><span>'+t+'</span><b style="color:'+col(v)+'">'+pct(v)+'</b></div>'}).join('');
+const year=A.filter(x=>x.d>=back(end.d,365)),hi=Math.max(price,...year.map(x=>x.r[1]||x.r[3])),lo=Math.min(price,...year.map(x=>x.r[2]||x.r[3])),pos=(price-lo)/(hi-lo||1)*100;
+return'<b>'+code.replace(/[<>&]/g,'')+' · Price change over time</b>'+rows+(year.length>200?'<div style="margin-top:6px">52-week range · at '+Math.round(pos)+'%</div><div style="position:relative;height:6px;margin:5px 3px;border-radius:9px;background:linear-gradient(to right,var(--dn),var(--up))"><span style="position:absolute;top:-4px;left:calc('+pos+'% - 3px);width:6px;height:14px;border-radius:3px;background:CanvasText"></span></div><div style="display:flex;justify-content:space-between"><span>'+lo.toFixed(2)+'</span><span>'+hi.toFixed(2)+'</span></div>':'')}
+let btn,pop,pinned=false,timer=0;
+const shown=()=>pop.style.display==='block';
+function show(){clearTimeout(timer);pop.innerHTML=html();pop.style.display='block';const r=btn.getBoundingClientRect(),w=pop.offsetWidth;pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';pop.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-pop.offsetHeight-8))+'px'}
+const hide=()=>{clearTimeout(timer);pinned=false;pop.style.display='none'},later=()=>{if(!pinned)timer=setTimeout(hide,250)};
+function button(){const md=g('mdbtn'),v8=g('v8');if(!md||!v8)return;
+if(!btn){const N=':not(#z1):not(#z2):not(#z3):not(#z4)';document.head.insertAdjacentHTML('beforeend','<style>html body button#chpct'+N+'{display:inline-flex!important;align-items:center;justify-content:center;width:38px!important;min-width:38px!important;height:30px!important;min-height:30px!important;padding:0!important;margin:0!important;border-radius:7px!important;border:2px solid #5b2a9d!important;background:#7c3aed!important;color:#fff!important;font-size:17px!important;font-weight:800;flex:0 0 auto!important;cursor:pointer}</style>');
+btn=document.createElement('button');btn.type='button';btn.id='chpct';btn.textContent='%';btn.setAttribute('aria-label','Price change over time');
+pop=document.createElement('div');pop.id='chpop';pop.style.cssText='display:none;position:fixed;z-index:99991;width:230px;box-sizing:border-box;padding:10px 12px;background:var(--card,Canvas);color:CanvasText;border:2px solid #7c3aed;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:13px';v8.append(pop);
+btn.onpointerenter=e=>{if(e.pointerType==='mouse')show()};btn.onpointerleave=e=>{if(e.pointerType==='mouse')later()};
+pop.onpointerenter=()=>clearTimeout(timer);pop.onpointerleave=e=>{if(e.pointerType==='mouse')later()};
+btn.onclick=e=>{e.stopPropagation();if(pinned&&shown())hide();else{show();pinned=true}};
+document.addEventListener('pointerdown',e=>{if(shown()&&!pop.contains(e.target)&&!btn.contains(e.target))hide()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()})}
+if(md.nextElementSibling!==btn)md.after(btn)}
+setInterval(()=>{button();strip()},400);
 }+')()<\/script>';
 window.SESSION={user:r.user,token:r.token,owner:owner,url:AUTH_URL,wl:r.wl,mypf:r.mypf,sales:r.sales,v:r.v};
 window.signOut=async()=>{try{await api({action:'signout',user:r.user,token:r.token})}catch(_){}wipe();KEYS.forEach(k=>store(k+'@'+U,null));forget();location.reload()};
