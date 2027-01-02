@@ -749,6 +749,45 @@ const set=()=>{b.setAttribute('aria-checked',on);b.title='Crosshair is '+(on?'on
 b.onclick=e=>{e.stopPropagation();on=!on;try{localStorage.setItem('crosshair',on?'on':'off')}catch(_){}set()};
 ct.prepend(b);set()},500);
 }+')()<\/script>';
+/* Charts tab: button that shades support and resistance over the last N candles, with a sliding ruler for N */
+html=html.split("m+=indFront(").join("m+=(window.srZones?srZones(A,Y,G,n,full.slice(0,full.length-off)):'')+indFront(");
+html+='<script>('+function(){
+let per=60,last=null,on=false;
+try{per=+localStorage.getItem('chartSRn')||60;on=localStorage.getItem('chartSR')==='on'}catch(_){}
+/* resistance is the highest high and support the lowest low of the last N candles */
+window.srZones=(A,Y,G,n,F)=>{last=[A,Y,G,n,F];const R=(F||A).slice(-per),res=Math.max(...R.map(b=>b.r[1])),sup=Math.min(...R.map(b=>b.r[2]>0?b.r[2]:b.r[3]));
+const x=G.l+Math.max(0,n-R.length)*G.w,end=G.W-G.r;
+const zone=(name,v,col,dy)=>{const y=Y(v),out=y<G.t?'↑':y>G.h?'↓':'',at=out?(y<G.t?G.t+12:G.h-4):y+dy,
+label='<text x="'+(end-4)+'" y="'+at+'" font-size="12" font-weight="800" text-anchor="end" fill="'+col+'">'+(out?out+' ':'')+name+' '+v.toFixed(2)+' ('+R.length+')</text>';
+return out?label:'<rect x="'+x+'" width="'+Math.max(0,end-x)+'" y="'+(y-7)+'" height="14" fill="'+col+'" opacity=".15"/><line x1="'+x+'" x2="'+end+'" y1="'+y+'" y2="'+y+'" stroke="'+col+'" stroke-width="1.5" stroke-dasharray="5 3"/>'+label};
+/* a line marks where the period starts, when that is on the screen */
+const start=n>R.length?'<line x1="'+x+'" x2="'+x+'" y1="'+G.t+'" y2="'+G.h+'" stroke="#c2410c" stroke-dasharray="2 4"/>':'';
+return'<g class="srz" pointer-events="none">'+start+zone('Resistance',res,'#e10600',-9)+zone('Support',sup,'#0a9f50',17)+'</g>'};
+const N=':not(#z1):not(#z2):not(#z3):not(#z4)';
+document.head.insertAdjacentHTML('beforeend','<style>body:not(.sron) .srz{display:none}span#chsr'+N+'{display:inline-flex!important;align-items:stretch;height:30px;flex:0 0 auto!important;border:2px solid #9a3412;border-radius:7px;overflow:hidden;box-sizing:border-box}html body span#chsr button'+N+'{height:26px!important;min-height:26px!important;width:34px!important;min-width:34px!important;padding:0!important;letter-spacing:-.3px;margin:0!important;border:0!important;border-radius:0!important;font-size:13px!important;font-weight:800;cursor:pointer}html body span#chsr button.s'+N+'{background:#c2410c!important;color:#fff!important;opacity:.65}html body span#chsr button.s[aria-pressed=true]'+N+'{opacity:1}html body span#chsr button.v'+N+'{background:#fff!important;color:#111!important}#chsrpop{display:none;position:fixed;z-index:99991;width:300px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px 12px;background:var(--card,#fff);color:var(--tx,#111);border:2px solid #c2410c;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:13px;text-align:center}#chsrpop input{width:100%;margin:6px 0 0;padding:0;accent-color:#c2410c;height:30px;touch-action:none}#chsrpop .t{height:10px;margin:0 8px;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px calc((100% - 1px)/49)) top/100% 5px no-repeat,repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px calc((100% - 2px)/7)) top/100% 10px no-repeat;opacity:.6}#chsrpop .l{display:flex;justify-content:space-between;font-size:11px}#chsrpop .q{display:flex;gap:6px;justify-content:center;margin-top:8px}#chsrpop .q button{min-width:40px;min-height:32px;padding:0 6px}</style>');
+const w=document.createElement('span');w.id='chsr';
+w.innerHTML='<button type="button" class="s" title="Support and resistance" aria-haspopup="dialog">S/R</button>';
+const b=w.firstChild;
+const pop=document.createElement('div');pop.id='chsrpop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Candles for support and resistance');
+/* ruler: 10 to 500 in steps of 10; the big marks are every 70 candles */
+pop.innerHTML='<b></b><input type="range" min="10" max="500" step="5" aria-label="Number of candles"><div class="t"></div><div class="l">'+[10,80,150,220,290,360,430,500].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="q">'+['−5',20,60,120,250,'+5'].map(x=>'<button type="button">'+x+'</button>').join('')+'</div><div class="q"><button type="button" data-off>Hide S/R lines</button></div>';
+const title=pop.firstChild,slide=pop.querySelector('input');
+const show=()=>{const have=last?(last[4]||last[0]).length:per;slide.value=per;title.textContent=per+' candles'+(have<per?' (only '+have+' available)':'')};
+const toggle=x=>{on=x;try{localStorage.setItem('chartSR',on?'on':'off')}catch(_){}document.body.classList.toggle('sron',on);b.setAttribute('aria-pressed',on)};
+const redraw=()=>{const g=document.querySelector('#cv .srz');if(g&&last)g.outerHTML=srZones(...last);else dispatchEvent(new Event('resize'))};
+const use=x=>{per=Math.max(10,Math.min(500,x));try{localStorage.setItem('chartSRn',per)}catch(_){}if(!on)toggle(true);redraw();show()};
+const close=()=>pop.style.display='none';
+/* tap S/R: lines on and ruler open; tap again while the ruler is open: both off */
+b.onclick=e=>{e.stopPropagation();if(pop.style.display==='block'){close();toggle(false);return}
+(document.getElementById('v8')||document.body).append(pop);if(!on)toggle(true);redraw();show();pop.style.display='block';
+const r=w.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left+r.width/2-pop.offsetWidth/2))+'px';pop.style.top=r.bottom+6+'px'};
+slide.oninput=()=>use(+slide.value);
+pop.onclick=e=>{e.stopPropagation();const t=e.target.closest('button');if(!t)return;if(t.hasAttribute('data-off')){close();toggle(false);return}use(/^[+−]/.test(t.textContent)?per+(t.textContent[0]==='+'?5:-5):+t.textContent)};
+pop.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')close()};
+document.addEventListener('pointerdown',e=>{if(!pop.contains(e.target)&&!w.contains(e.target))close()},true);
+toggle(on);show();
+setInterval(()=>{const h=document.getElementById('chhold');if(h&&h.nextElementSibling!==w)h.after(w)},400);
+}+')()<\/script>';
 /* Charts tab: swing % strip under the chart, and a % button that shows price change over time */
 html=html.replace(/G\.w=\(W-G\.l-G\.r\)\/Math\.max\(n[^;]*;/,m=>m+'window.chartView={A:A,G:G};');
 html+='<script>('+function(){
@@ -869,7 +908,7 @@ setInterval(()=>{const S=window.SESSION,v8=g('v8');if(!S||!S.owner||!v8)return;
 if(!btn){document.head.insertAdjacentHTML('beforeend','<style>html body button#tgnbtn:not(#z1):not(#z2):not(#z3){display:inline-flex!important;align-items:center;justify-content:center;width:38px!important;min-width:38px!important;height:30px!important;min-height:30px!important;padding:0!important;margin:0!important;border-radius:7px!important;border:2px solid #16709c!important;background:#229ed9!important;flex:0 0 auto!important;cursor:pointer}#tgnbtn svg{width:21px;height:21px}</style>');
 btn=document.createElement('button');btn.type='button';btn.id='tgnbtn';btn.title='Telegram comment';btn.setAttribute('aria-label','Telegram comment');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H10l-6 4v-4a2 2 0 01-2-2V5a2 2 0 012-2z"/><path stroke="#229ed9" stroke-width="2" d="M7 9h10M7 13h6"/></svg>';
 btn.onclick=e=>{e.stopPropagation();if(!box)build();box.style.display==='block'?box.style.display='none':box.open()}}
-const after=g('chhold');if(after&&after.nextElementSibling!==btn)after.after(btn)},500);
+const after=g('chsr')||g('chhold');if(after&&after.nextElementSibling!==btn)after.after(btn)},500);
 }+')()<\/script>';
 /* the swing bars under the chart go into every picture of the chart (Copy chart, shared analysis, plans) */
 html=html.split('c.height=(H+40)*k;').join('c.height=(H+40+swingH())*k;').split('g.fillRect(0,0,W,H+40)').join('g.fillRect(0,0,W,H+40+swingH())').split('g.drawImage(im,0,40,W,H);').join('g.drawImage(im,0,40,W,H);swingPaint(g,H+40,cv);');
